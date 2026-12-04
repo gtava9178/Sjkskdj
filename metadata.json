@@ -1,0 +1,6 @@
+{
+  "name": "SecureVoice",
+  "description": "Secure VoIP calling app with end-to-end privacy and contact matching",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

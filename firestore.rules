@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.phoneHash is string && data.phoneHash.size() == 64 &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCall(data) {
+      return data.callId is string && data.callId.size() <= 128 &&
+             data.callerId is string && data.callerId.size() <= 128 &&
+             data.calleeId is string && data.calleeId.size() <= 128 &&
+             data.status is string && data.status.size() <= 32 &&
+             (!('callerName' in data) || (data.callerName is string && data.callerName.size() <= 100)) &&
+             (!('calleeName' in data) || (data.calleeName is string && data.calleeName.size() <= 100)) &&
+             (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() <= 10000)) &&
+             (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() <= 10000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == userId && incoming().userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && isValidUser(incoming());
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /calls/{callId} {
+      allow get, list: if isSignedIn() && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
+      allow create: if isSignedIn() && incoming().callerId == request.auth.uid && isValidCall(incoming());
+      allow update: if isSignedIn() && (existing().callerId == request.auth.uid || existing().calleeId == request.auth.uid) && incoming().callId == existing().callId && incoming().callerId == existing().callerId && incoming().calleeId == existing().calleeId && incoming().createdAt == existing().createdAt && isValidCall(incoming());
+      allow delete: if isSignedIn() && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with hashed phone number for secure private contact matching",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "phoneNumber": { "type": "string", "description": "Phone number" },
+        "phoneHash": { "type": "string", "description": "SHA-256 hash of E.164 normalized phone number" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "fcmToken": { "type": "string", "description": "FCM push token" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["userId", "phoneHash", "createdAt"]
+    },
+    "Call": {
+      "title": "Call",
+      "description": "VoIP signaling call document",
+      "type": "object",
+      "properties": {
+        "callId": { "type": "string", "description": "Call ID" },
+        "callerId": { "type": "string", "description": "Caller UID" },
+        "callerName": { "type": "string", "description": "Caller Name" },
+        "calleeId": { "type": "string", "description": "Callee UID" },
+        "calleeName": { "type": "string", "description": "Callee Name" },
+        "status": { "type": "string", "description": "Call status (ringing, connected, ended, rejected)" },
+        "offerSdp": { "type": "string", "description": "WebRTC offer SDP" },
+        "answerSdp": { "type": "string", "description": "WebRTC answer SDP" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["callId", "callerId", "calleeId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile collection"
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/Call" },
+      "description": "VoIP calls signaling collection"
+    }
+  }
+}
